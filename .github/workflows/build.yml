@@ -1,0 +1,47 @@
+name: Auto-Unzip and Build Paper 1.21.11
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  unpack-and-build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Unpack ZIP if present
+        run: |
+          if [ -f "JarGuard-Paper-1.21.11.zip" ]; then
+            unzip -o JarGuard-Paper-1.21.11.zip
+            cp -r JarGuard-Paper-1.21.11/* .
+            rm -rf JarGuard-Paper-1.21.11 JarGuard-Paper-1.21.11.zip
+            
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@://github.com"
+            git add .
+            git commit -m "Extract JarGuard-Paper-1.21.11 source files"
+            git push
+          fi
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Build with Maven
+        run: mvn -B clean package --file pom.xml
+
+      - name: Upload compiled plugin JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: JarGuard-Paper-1.21.11
+          path: |
+            target/*.jar
+            !target/original-*.jar
