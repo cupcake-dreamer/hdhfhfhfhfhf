@@ -1,0 +1,46 @@
+name: Build JarGuard Plugin
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Find and unzip source archive
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "No zip file found in root directory!"
+            exit 1
+          fi
+          echo "Found archive: $ZIP_FILE"
+          unzip -q "$ZIP_FILE" -d extracted_source
+
+      - name: Build plugin with Maven
+        run: |
+          POM_DIR=$(dirname $(find extracted_source -name "pom.xml" | head -n 1))
+          echo "Building Maven project in: $POM_DIR"
+          mvn -f "$POM_DIR/pom.xml" clean package
+
+      - name: Upload compiled JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: JarGuard-Plugin
+          path: |
+            extracted_source/**/target/*.jar
+            !extracted_source/**/target/original-*.jar
