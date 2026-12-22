@@ -1,0 +1,32 @@
+name: Build EaglerXPaper
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip
+        run: unzip -q EaglerXPaper-1.1.1-S2.zip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Build
+        working-directory: EaglerXPaper-1.1.1-S2
+        run: |
+          chmod +x gradlew
+          ./gradlew core:shadowJarBukkit rewind_v1_5:shadowJar --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EaglerXPaper
+          path: |
+            EaglerXPaper-1.1.1-S2/core/build/libs/EaglerXPaper.jar
+            EaglerXPaper-1.1.1-S2/rewind_v1_5/build/libs/EaglerXRewind.jar
